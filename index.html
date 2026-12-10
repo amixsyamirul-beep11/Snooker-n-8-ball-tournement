@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cue Keeper – Snooker &amp; 8-Ball</title>
+<meta name="description" content="Snooker scoring and 8-ball tournament maker. Works offline.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b5d3b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cue Keeper">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{--felt:#0b5d3b;--felt2:#073d27;--card:#0f7048;--card2:#0a5236;--gold:#f5c542;--ink:#f4fff8;--muted:#a9d6bf;--danger:#e5534b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--felt2);color:var(--ink);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--felt);padding:calc(10px + env(safe-area-inset-top)) 14px 0;box-shadow:0 2px 8px #0006}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+h1{font-size:1.15rem;margin:0}
+.badge{font-size:.72rem;padding:3px 9px;border-radius:99px;background:#0003}
+.badge.off{background:var(--gold);color:#222}
+#installBtn{display:none;background:var(--gold);color:#222;border:0;border-radius:8px;padding:6px 10px;font-weight:700}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tab{flex:1;background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;padding:10px 4px;font-size:.95rem;font-weight:600}
+.tab.on{color:#fff;border-bottom-color:var(--gold)}
+main{max-width:720px;margin:0 auto;padding:14px}
+.panel{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 4px;font-size:1.2rem}h3{margin:16px 0 8px;font-size:1rem}
+.muted{color:var(--muted);font-size:.88rem;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.idx{width:22px;text-align:center;color:var(--muted)}
+input[type=text],input:not([type]){flex:1;min-width:0;padding:11px;border-radius:9px;border:0;font-size:1rem;background:#fff;color:#111}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--gold);color:#1b1b1b;border:0;border-radius:10px;padding:12px 16px;font-weight:700;font-size:1rem}
+.btn.sec{background:#0004;color:var(--ink)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.full{width:100%}
+.icon{background:#0004;color:#fff;border:0;border-radius:8px;width:38px;height:38px}
+.opts{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+.opt{flex:1;min-width:140px;padding:12px;border-radius:10px;background:#0004;border:2px solid transparent;text-align:left;color:var(--ink)}
+.opt.on{border-color:var(--gold);background:#0007}
+.opt small{display:block;color:var(--muted);margin-top:2px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0 14px;color:var(--muted)}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+/* snooker */
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.pcard{background:var(--card2);border:3px solid transparent;border-radius:14px;padding:10px;text-align:center;cursor:pointer}
+.pcard.active{border-color:var(--gold);background:var(--card)}
+.pname{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pscore{font-size:2.6rem;font-weight:800;line-height:1.1}
+.pmeta{font-size:.75rem;color:var(--muted)}
+.info{display:flex;justify-content:space-around;margin-bottom:12px;text-align:center}
+.info b{display:block;font-size:1.6rem}.info span{font-size:.78rem;color:var(--muted)}
+.balls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ball{aspect-ratio:1;border-radius:50%;border:3px solid #fff4;color:#fff;font-weight:800;font-size:1.3rem;text-shadow:0 1px 2px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.ball small{font-size:.62rem;font-weight:600}
+.ball:active{transform:scale(.93)}
+.hint{text-align:center;font-weight:700;color:var(--gold);margin:0 0 12px}
+.balls{justify-items:center}
+.ball.big{width:min(150px,60%)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:flex;align-items:center;gap:6px;background:#0004;color:var(--ink);border:2px solid transparent;border-radius:99px;padding:8px 12px;font-weight:600}
+.chip.on{border-color:var(--gold);background:#0008}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid #fff6}
+.foulbox{background:var(--card2);border-radius:12px;padding:12px}
+.foulbox h3{margin-top:0}
+.pen{font-size:1.1rem;margin:10px 0 4px}.pen b{font-size:2rem;color:var(--gold)}
+.guide{margin-top:14px;background:#0003;border-radius:10px;padding:10px 12px}
+.guide summary{font-weight:700;cursor:pointer}
+.guide p,.guide li{font-size:.9rem}
+.foulrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.foulrow button{background:var(--danger);color:#fff;border:0;border-radius:10px;padding:12px 0;font-weight:700}
+.log{font-size:.9rem;color:var(--muted);margin:6px 0 0;padding-left:18px}
+/* tournament */
+.round{margin-bottom:16px}
+.match{display:flex;align-items:stretch;gap:6px;margin-bottom:8px}
+.match .vs{align-self:center;color:var(--muted);font-size:.8rem}
+.side{flex:1;padding:12px 8px;border-radius:10px;border:2px solid transparent;background:var(--card2);color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.side.win{background:var(--gold);color:#1b1b1b;border-color:#fff}
+.side.lose{opacity:.45;text-decoration:line-through}
+.bye{opacity:.7;font-style:italic}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:7px 4px;text-align:center}th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.78rem}
+tr+tr td{border-top:1px solid #fff2}
+.champ{background:linear-gradient(135deg,#f5c542,#e59f1b);color:#1b1b1b;text-align:center;border-radius:14px;padding:16px;margin-bottom:14px}
+.champ b{font-size:1.5rem;display:block}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);background:#000d;color:#fff;padding:10px 16px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>🎱 Cue Keeper</h1>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button id="installBtn" data-act="install">Install</button>
+      <span class="badge" id="net">Online</span>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab" data-act="tab" data-v="snooker">Snooker Scoring</button>
+    <button class="tab" data-act="tab" data-v="tourney">8-Ball Tournament</button>
+  </nav>
+</header>
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var MAXP=10;
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+
+/* ---------- storage ---------- */
+var KEY='cuekeeper_v1';
+function defaults(){return{
+  tab:'snooker',
+  sn:{setup:true,names:['Player 1','Player 2'],players:[],turn:0,brk:0,reds:15,hist:[],log:[],foulMode:'deduct',onColour:false,clearNext:null,foul:null},
+  tn:{setup:true,names:['Player 1','Player 2'],format:'rr',shuffle:false,players:[],rounds:[],size:0}
+}}
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.sn||!S.tn)S=defaults();
+if(!S.sn.foulMode)S.sn.foulMode='deduct';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},1800)}
+function cleanNames(names){return names.map(function(n,i){n=(n||'').trim();return n||('Player '+(i+1))})}
+function nameList(scope,names,min){
+  return names.map(function(n,i){
+    return '<div class="row"><span class="idx">'+(i+1)+'</span>'+
+    '<input type="text" data-scope="'+scope+'" data-i="'+i+'" value="'+esc(n)+'" maxlength="20" placeholder="Player '+(i+1)+'" autocomplete="off">'+
+    (names.length>min?'<button class="icon" data-act="'+scope+'Rem" data-i="'+i+'" aria-label="Remove player">✕</button>':'')+'</div>';
+  }).join('');
+}
+
+/* ---------- SNOOKER ---------- */
+var BALLS=[[1,'Red','#d62828'],[2,'Yellow','#e0b800'],[3,'Green','#1b9e4b'],[4,'Brown','#7b4a21'],[5,'Blue','#1f6feb'],[6,'Pink','#e6609a'],[7,'Black','#111']];
+function snSnap(){var s=S.sn;s.hist.push(JSON.stringify({players:s.players,turn:s.turn,brk:s.brk,reds:s.reds,log:s.log,onColour:s.onColour,clearNext:s.clearNext}));if(s.hist.length>200)s.hist.shift()}
+
+function snPhase(s){
+  if(s.reds>0)return s.onColour?'colour':'red';
+  if(s.clearNext==null)return 'colour';
+  if(s.clearNext>7)return 'done';
+  return 'clear';
+}
+function snPen(s){
+  var f=s.foul,ph=snPhase(s);
+  var on=ph==='red'?1:(ph==='colour'?(s.reds>0?f.on:f.on):s.clearNext);
+  var inv=f.ball;
+  return {on:on,inv:inv,pen:Math.max(4,on,inv)};
+}
+var BNAME={1:'Red',2:'Yellow',3:'Green',4:'Brown',5:'Blue',6:'Pink',7:'Black'};
+var BCOL={1:'#d62828',2:'#e0b800',3:'#1b9e4b',4:'#7b4a21',5:'#1f6feb',6:'#e6609a',7:'#111'};
+function chip(act,v,label,on,col){
+  return '<button class="chip'+(on?' on':'')+'" data-act="'+act+'" data-v="'+v+'">'+(col?'<i style="background:'+col+'"></i>':'')+label+'</button>';
+}
+function modeOpts(s){
+  return '<div class="opts">'+
+   '<button class="opt'+(s.foulMode==='deduct'?' on':'')+'" data-act="snMode" data-v="deduct"><b>Deduct from fouler</b><small>Foul points are taken off the player who fouled. Others get nothing.</small></button>'+
+   '<button class="opt'+(s.foulMode==='award'?' on':'')+'" data-act="snMode" data-v="award"><b>Award to opponent</b><small>Official rule: foul points go to the other player(s).</small></button></div>';
+}
+var GUIDE='<details class="guide"><summary>Foul points guide</summary>'+
+  '<p><b>Penalty = the HIGHEST of: 4, the value of the ball ON, the value of the ball involved</b> (hit first, potted or touched). Minimum is always 4, maximum 7.</p>'+
+  '<table><tr><th>Ball</th><th>Value</th><th>Foul if involved</th></tr>'+
+  [1,2,3,4,5,6,7].map(function(v){return '<tr><td>'+BNAME[v]+'</td><td>'+v+'</td><td>'+Math.max(4,v)+'</td></tr>'}).join('')+'</table>'+
+  '<p><b>Examples</b></p><ul>'+
+  '<li>Red is on, you pot the white (in-off) → 4</li>'+
+  '<li>Reds finished, yellow is on, you pot blue → 5</li>'+
+  '<li>Reds finished, black is on, you pot green → 7 (ball on is 7)</li>'+
+  '<li>Colour on, you hit a red first → 4</li>'+
+  '<li>Hit no ball at all → value of ball on (min 4)</li></ul>'+
+  '<p class="muted">After a foul the turn passes to the next player. Colours potted in a foul go back on the table; reds potted stay down.</p></details>';
+
+function viewSnooker(){
+  var s=S.sn;
+  if(s.setup){
+    return '<section class="panel"><h2>Snooker Scoring</h2><p class="muted">1 to '+MAXP+' players. Enter names, then start.</p>'+
+      nameList('sn',s.names,1)+
+      (s.names.length<MAXP?'<button class="btn sec full" data-act="snAdd" style="margin:4px 0 12px">+ Add player</button>':'')+
+      '<h3>Foul rule</h3>'+modeOpts(s)+
+      '<button class="btn full" data-act="snStart">Start frame</button>'+GUIDE+'</section>';
+  }
+  var ph=snPhase(s);
+  var cards=s.players.map(function(p,i){
+    return '<div class="pcard'+(i===s.turn?' active':'')+'" data-act="setTurn" data-i="'+i+'">'+
+      '<div class="pname">'+esc(p.name)+'</div><div class="pscore">'+p.score+'</div>'+
+      '<div class="pmeta">Frames '+p.frames+' · High '+p.high+'</div></div>';
+  }).join('');
+  var avail=ph==='red'?[1]:ph==='colour'?[2,3,4,5,6,7]:ph==='clear'?[s.clearNext]:[];
+  var hint={red:'Pot a RED',colour:s.reds>0?'Pot any COLOUR':'Reds finished – pot any COLOUR (then yellow → black in order)',
+    clear:'Pot '+(BNAME[s.clearNext]||'').toUpperCase()+' (colours in order)',done:'All balls potted – tap End frame'}[ph];
+  var balls=avail.map(function(v){
+    return '<button class="ball big" style="background:'+BCOL[v]+'" data-act="pot" data-v="'+v+'">'+v+'<small>'+BNAME[v]+'</small></button>';
+  }).join('');
+  var foul='';
+  if(s.foul){
+    var c=snPen(s),f=s.foul;
+    foul='<div class="foulbox"><h3>Foul – '+esc(s.players[s.turn].name)+'</h3>'+
+      '<p class="muted">Ball involved (hit first, potted or touched)</p><div class="chips">'+
+      chip('foulBall',0,'None / white only',f.ball===0)+[1,2,3,4,5,6,7].map(function(v){return chip('foulBall',v,BNAME[v],f.ball===v,BCOL[v])}).join('')+'</div>'+
+      (ph==='colour'?'<p class="muted">Colour you were going for</p><div class="chips">'+[2,3,4,5,6,7].map(function(v){return chip('foulOn',v,BNAME[v],f.on===v,BCOL[v])}).join('')+'</div>':'')+
+      (s.reds>0?'<p class="muted">Reds potted during this foul</p><div class="row" style="gap:14px"><button class="icon" data-act="foulRed" data-v="-1">−</button><b style="font-size:1.3rem">'+f.potted+'</b><button class="icon" data-act="foulRed" data-v="1">+</button></div>':'')+
+      '<p class="pen">Penalty: <b>'+c.pen+'</b><br><small>highest of 4, ball on ('+c.on+'), ball involved ('+c.inv+')</small></p>'+
+      '<p class="muted">'+(s.foulMode==='deduct'?'−'+c.pen+' from '+esc(s.players[s.turn].name)+'. Other players get no points.':(s.players.length>1?'+'+c.pen+' to the other player(s).':'Single player: no points awarded.'))+'</p>'+
+      '<div class="actions"><button class="btn sec" data-act="foulCancel">Cancel</button><button class="btn danger" data-act="foulApply">Apply foul</button></div></div>';
+  }
+  var log=s.log.length?'<h3>Frame results</h3><ol class="log">'+s.log.map(function(f){return '<li>'+f.text+'</li>'}).join('')+'</ol>':'';
+  return '<div class="scores">'+cards+'</div>'+
+    '<section class="panel"><div class="info"><div><b>'+esc(s.players[s.turn].name)+'</b><span>At the table</span></div>'+
+    '<div><b>'+s.brk+'</b><span>Current break</span></div><div><b>'+s.reds+'</b><span>Reds left</span></div></div>'+
+    '<p class="hint">'+hint+'</p>'+
+    (s.foul?'':'<div class="balls">'+balls+'</div>')+foul+
+    (s.foul?'':'<div class="actions"><button class="btn danger" data-act="foulOpen">⚠ Foul</button><button class="btn sec" data-act="switch">Miss / Switch player</button>'+
+    '<button class="btn sec" data-act="undo">↶ Undo</button>'+
+    '<button class="btn" data-act="endFrame">End frame</button></div>'+
+    '<h3>Foul rule</h3>'+modeOpts(s)+GUIDE+
+    '<button class="btn danger full" data-act="snNew" style="margin-top:14px">New match</button>')+log+'</section>';
+}
+
+/* ---------- TOURNAMENT ---------- */
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function rrRounds(n){
+  var arr=[],i;for(i=0;i<n;i++)arr.push(i);
+  if(n%2)arr.push(null);
+  var m=arr.length,rounds=[];
+  for(var r=0;r<m-1;r++){
+    var ms=[];
+    for(i=0;i<m/2;i++){var a=arr[i],b=arr[m-1-i];if(a!==null&&b!==null)ms.push({a:a,b:b,w:null})}
+    rounds.push(ms);
+    arr.splice(1,0,arr.pop());
+  }
+  return rounds;
+}
+function koFirst(n){
+  var size=1;while(size<n)size<<=1;
+  var byes=size-n,ms=[],i;
+  for(i=0;i<byes;i++)ms.push({a:i,b:null,w:0});
+  for(i=byes;i<n;i+=2)ms.push({a:i,b:i+1,w:null});
+  return {ms:ms,size:size};
+}
+function koAdvance(){
+  var t=S.tn;
+  var last=t.rounds[t.rounds.length-1];
+  if(last.some(function(m){return m.w===null}))return;
+  var win=last.map(function(m){return m.w===0?m.a:m.b});
+  if(win.length<2)return;
+  var ms=[];for(var i=0;i<win.length;i+=2)ms.push({a:win[i],b:win[i+1],w:null});
+  t.rounds.push(ms);
+}
+function roundName(t,r){
+  var total=Math.round(Math.log(t.size)/Math.LN2),left=total-r;
+  if(left===1)return 'Final';if(left===2)return 'Semi-finals';if(left===3)return 'Quarter-finals';
+  return 'Round '+(r+1);
+}
+function standings(t){
+  var st=t.players.map(function(n,i){return{i:i,name:n,p:0,w:0,l:0}});
+  t.rounds.forEach(function(rd){rd.forEach(function(m){
+    if(m.w===null||m.b===null)return;
+    var win=m.w===0?m.a:m.b,lose=m.w===0?m.b:m.a;
+    st[win].p++;st[win].w++;st[lose].p++;st[lose].l++;
+  })});
+  st.sort(function(a,b){return b.w-a.w||a.l-b.l||a.i-b.i});
+  return st;
+}
+function tnDone(t){return t.rounds.length>0&&t.rounds.every(function(rd){return rd.every(function(m){return m.w!==null})})&&(t.format==='rr'||t.rounds[t.rounds.length-1].length===1)}
+
+function viewTourney(){
+  var t=S.tn;
+  if(t.setup){
+    return '<section class="panel"><h2>8-Ball Tournament</h2><p class="muted">2 to '+MAXP+' players.</p>'+
+      nameList('tn',t.names,2)+
+      (t.names.length<MAXP?'<button class="btn sec full" data-act="tnAdd" style="margin-bottom:12px">+ Add player</button>':'')+
+      '<h3>Format</h3><div class="opts">'+
+      '<button class="opt'+(t.format==='rr'?' on':'')+'" data-act="tnFmt" data-v="rr"><b>Round Robin</b><small>Everyone plays everyone</small></button>'+
+      '<button class="opt'+(t.format==='ko'?' on':'')+'" data-act="tnFmt" data-v="ko"><b>Knockout</b><small>Lose and you\'re out</small></button></div>'+
+      '<label class="chk"><input type="checkbox" data-act="tnShuffle" '+(t.shuffle?'checked':'')+'> Randomize the draw</label>'+
+      '<button class="btn full" data-act="tnStart">Create tournament</button></section>';
+  }
+  var html='';
+  var done=tnDone(t);
+  if(t.format==='rr'){
+    var st=standings(t);
+    if(done)html+='<div class="champ">🏆 Champion<b>'+esc(st[0].name)+'</b></div>';
+    html+='<section class="panel"><h2>Standings</h2><table><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>L</th></tr>'+
+      st.map(function(r,k){return '<tr><td>'+(k+1)+'</td><td>'+esc(r.name)+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td></tr>'}).join('')+'</table></section>';
+  }else if(done){
+    var f=t.rounds[t.rounds.length-1][0];
+    html+='<div class="champ">🏆 Champion<b>'+esc(t.players[f.w===0?f.a:f.b])+'</b></div>';
+  }
+  html+='<section class="panel"><h2>'+(t.format==='rr'?'Fixtures':'Bracket')+'</h2><p class="muted">Tap the winner of each match. Tap again to undo.</p>'+
+    t.rounds.map(function(rd,r){
+      return '<div class="round"><h3>'+(t.format==='rr'?'Round '+(r+1):roundName(t,r))+'</h3>'+
+      rd.map(function(m,k){
+        if(m.b===null)return '<div class="match bye"><div class="side">'+esc(t.players[m.a])+' — bye</div></div>';
+        function side(idx,who){
+          var cls='side'+(m.w===null?'':(m.w===who?' win':' lose'));
+          return '<button class="'+cls+'" data-act="win" data-r="'+r+'" data-m="'+k+'" data-w="'+who+'">'+esc(t.players[idx])+'</button>';
+        }
+        return '<div class="match">'+side(m.a,0)+'<span class="vs">vs</span>'+side(m.b,1)+'</div>';
+      }).join('')+'</div>';
+    }).join('')+
+    '<button class="btn danger full" data-act="tnNew">New tournament</button></section>';
+  return html;
+}
+
+/* ---------- actions ---------- */
+var A={
+  tab:function(d){S.tab=d.v},
+  /* snooker setup */
+  snAdd:function(){var n=S.sn.names;if(n.length<MAXP)n.push('Player '+(n.length+1))},
+  snRem:function(d){var n=S.sn.names;if(n.length>1)n.splice(+d.i,1)},
+  snMode:function(d){S.sn.foulMode=d.v},
+  snStart:function(){
+    var s=S.sn;s.names=cleanNames(s.names);
+    s.players=s.names.map(function(n){return{name:n,score:0,high:0,frames:0}});
+    s.setup=false;s.turn=0;s.brk=0;s.reds=15;s.hist=[];s.log=[];s.onColour=false;s.clearNext=null;s.foul=null;
+  },
+  setTurn:function(d){var s=S.sn;if(+d.i===s.turn)return;snSnap();s.turn=+d.i;s.brk=0;s.onColour=false;s.foul=null},
+  pot:function(d){
+    var s=S.sn,v=+d.v,p=s.players[s.turn],ph=snPhase(s);
+    if(ph==='done')return;
+    snSnap();
+    p.score+=v;s.brk+=v;if(s.brk>p.high)p.high=s.brk;
+    if(ph==='red'){s.reds--;s.onColour=true}
+    else if(ph==='colour'){if(s.reds>0)s.onColour=false;else s.clearNext=2}
+    else if(ph==='clear'){s.clearNext++;if(s.clearNext>7)toast('All balls potted – tap End frame')}
+  },
+  foulOpen:function(){S.sn.foul={ball:0,on:2,potted:0}},
+  foulBall:function(d){S.sn.foul.ball=+d.v},
+  foulOn:function(d){S.sn.foul.on=+d.v},
+  foulRed:function(d){var s=S.sn,f=s.foul;f.potted=Math.max(0,Math.min(s.reds,f.potted+(+d.v)))},
+  foulCancel:function(){S.sn.foul=null},
+  foulApply:function(){
+    var s=S.sn,c=snPen(s),f=s.foul;snSnap();
+    if(s.foulMode==='deduct'){s.players[s.turn].score-=c.pen;toast('Foul: −'+c.pen+' for '+s.players[s.turn].name)}
+    else{
+      if(s.players.length>1){s.players.forEach(function(p,i){if(i!==s.turn)p.score+=c.pen});toast('Foul: '+c.pen+' to other player(s)')}
+      else toast('Foul: break ended');
+    }
+    s.reds=Math.max(0,s.reds-f.potted);
+    s.brk=0;s.onColour=false;s.foul=null;
+    s.turn=(s.turn+1)%s.players.length;
+  },
+  'switch':function(){var s=S.sn;snSnap();s.brk=0;s.onColour=false;s.turn=(s.turn+1)%s.players.length},
+  undo:function(){
+    var s=S.sn;if(!s.hist.length){toast('Nothing to undo');return}
+    var o=JSON.parse(s.hist.pop());s.players=o.players;s.turn=o.turn;s.brk=o.brk;s.reds=o.reds;s.log=o.log;
+    s.onColour=!!o.onColour;s.clearNext=o.clearNext==null?null:o.clearNext;s.foul=null;
+  },
+  endFrame:function(){
+    var s=S.sn;
+    if(!confirm('End this frame and record the result?'))return;
+    snSnap();
+    var max=Math.max.apply(null,s.players.map(function(p){return p.score}));
+    var w=s.players.filter(function(p){return p.score===max});
+    var scores=s.players.map(function(p){return esc(p.name)+' '+p.score}).join(' · ');
+    var text;
+    if(w.length===1&&s.players.length>1){w[0].frames++;text=scores+' — <b>'+esc(w[0].name)+'</b> wins'}
+    else if(s.players.length===1){text=scores}
+    else text=scores+' — draw';
+    s.log.push({text:text});
+    s.players.forEach(function(p){p.score=0});
+    s.brk=0;s.reds=15;s.onColour=false;s.clearNext=null;s.foul=null;s.turn=s.log.length%s.players.length;
+    toast('Frame saved');
+  },
+  snNew:function(){if(confirm('Start a new match? Current scores and frames will be cleared.')){S.sn.setup=true}},
+  /* tournament */
+  tnAdd:function(){var n=S.tn.names;if(n.length<MAXP)n.push('Player '+(n.length+1))},
+  tnRem:function(d){var n=S.tn.names;if(n.length>2)n.splice(+d.i,1)},
+  tnFmt:function(d){S.tn.format=d.v},
+  tnShuffle:function(){S.tn.shuffle=!S.tn.shuffle},
+  tnStart:function(){
+    var t=S.tn;t.names=cleanNames(t.names);
+    t.players=t.names.slice();if(t.shuffle)shuffle(t.players);
+    if(t.format==='rr'){t.rounds=rrRounds(t.players.length);t.size=0}
+    else{var f=koFirst(t.players.length);t.rounds=[f.ms];t.size=f.size;koAdvance()}
+    t.setup=false;
+  },
+  win:function(d){
+    var t=S.tn,r=+d.r,m=t.rounds[r][+d.m],w=+d.w;
+    if(t.format==='ko'&&r<t.rounds.length-1){
+      if(!confirm('Changing this result will reset later rounds. Continue?'))return;
+    }
+    m.w=(m.w===w)?null:w;
+    if(t.format==='ko'){t.rounds.length=r+1;koAdvance()}
+  },
+  tnNew:function(){if(confirm('Start a new tournament? Current results will be cleared.')){S.tn.setup=true;S.tn.rounds=[]}},
+  install:function(){
+    if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;$('#installBtn').style.display='none'});
+  }
+};
+
+function render(){
+  $('#app').innerHTML=S.tab==='snooker'?viewSnooker():viewTourney();
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.v===S.tab)});
+}
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b||!A[b.dataset.act])return;
+  if(b.tagName==='INPUT'&&b.type==='checkbox'){A[b.dataset.act](b.dataset);save();return}
+  A[b.dataset.act](b.dataset);save();render();
+});
+document.addEventListener('input',function(e){
+  var el=e.target;if(!el.dataset||!el.dataset.scope)return;
+  S[el.dataset.scope].names[+el.dataset.i]=el.value;save();
+});
+
+/* ---------- PWA bits ---------- */
+var deferred=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('#installBtn').style.display='inline-block'});
+window.addEventListener('appinstalled',function(){$('#installBtn').style.display='none'});
+function net(){var n=$('#net');n.textContent=navigator.onLine?'Online':'Offline';n.classList.toggle('off',!navigator.onLine)}
+window.addEventListener('online',net);window.addEventListener('offline',net);net();
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+
+render();
+})();
+</script>
+</body>
+</html>
