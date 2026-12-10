@@ -39,6 +39,9 @@ button{font:inherit;cursor:pointer}
 .btn.danger{background:var(--danger);color:#fff}
 .btn.full{width:100%}
 .icon{background:#0004;color:#fff;border:0;border-radius:8px;width:38px;height:38px}
+.icon.sm{width:34px;height:38px;padding:0;font-size:.85rem}
+.icon:disabled{opacity:.25}
+.row{gap:5px}
 .opts{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
 .opt{flex:1;min-width:140px;padding:12px;border-radius:10px;background:#0004;border:2px solid transparent;text-align:left;color:var(--ink)}
 .opt.on{border-color:var(--gold);background:#0007}
@@ -130,12 +133,15 @@ if(!S.sn.foulMode)S.sn.foulMode='deduct';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},1800)}
+function mv(a,i,d){var j=i+d;if(j<0||j>=a.length)return;var t=a[i];a[i]=a[j];a[j]=t}
 function cleanNames(names){return names.map(function(n,i){n=(n||'').trim();return n||('Player '+(i+1))})}
 function nameList(scope,names,min){
   return names.map(function(n,i){
     return '<div class="row"><span class="idx">'+(i+1)+'</span>'+
     '<input type="text" data-scope="'+scope+'" data-i="'+i+'" value="'+esc(n)+'" maxlength="20" placeholder="Player '+(i+1)+'" autocomplete="off">'+
-    (names.length>min?'<button class="icon" data-act="'+scope+'Rem" data-i="'+i+'" aria-label="Remove player">✕</button>':'')+'</div>';
+    (names.length>1?'<button class="icon sm" data-act="'+scope+'Up" data-i="'+i+'" aria-label="Move up"'+(i===0?' disabled':'')+'>▲</button>'+
+    '<button class="icon sm" data-act="'+scope+'Down" data-i="'+i+'" aria-label="Move down"'+(i===names.length-1?' disabled':'')+'>▼</button>':'')+
+    (names.length>min?'<button class="icon sm" data-act="'+scope+'Rem" data-i="'+i+'" aria-label="Remove player">✕</button>':'')+'</div>';
   }).join('');
 }
 
@@ -180,9 +186,10 @@ var GUIDE='<details class="guide"><summary>Foul points guide</summary>'+
 function viewSnooker(){
   var s=S.sn;
   if(s.setup){
-    return '<section class="panel"><h2>Snooker Scoring</h2><p class="muted">1 to '+MAXP+' players. Enter names, then start.</p>'+
+    return '<section class="panel"><h2>Snooker Scoring</h2><p class="muted">1 to '+MAXP+' players. The list order is the turn order: use ▲ ▼ to arrange it, or shuffle.</p>'+
       nameList('sn',s.names,1)+
-      (s.names.length<MAXP?'<button class="btn sec full" data-act="snAdd" style="margin:4px 0 12px">+ Add player</button>':'')+
+      '<div class="actions" style="margin:4px 0 12px">'+(s.names.length<MAXP?'<button class="btn sec" data-act="snAdd">+ Add player</button>':'<span></span>')+
+      (s.names.length>1?'<button class="btn sec" data-act="snShuf">🎲 Shuffle order</button>':'')+'</div>'+
       '<h3>Foul rule</h3>'+modeOpts(s)+
       '<button class="btn full" data-act="snStart">Start frame</button>'+GUIDE+'</section>';
   }
@@ -273,13 +280,14 @@ function tnDone(t){return t.rounds.length>0&&t.rounds.every(function(rd){return 
 function viewTourney(){
   var t=S.tn;
   if(t.setup){
-    return '<section class="panel"><h2>8-Ball Tournament</h2><p class="muted">2 to '+MAXP+' players.</p>'+
+    return '<section class="panel"><h2>8-Ball Tournament</h2><p class="muted">2 to '+MAXP+' players. Matches are drawn in list order (1 v 2, 3 v 4 …): use ▲ ▼ to arrange, or shuffle.</p>'+
       nameList('tn',t.names,2)+
-      (t.names.length<MAXP?'<button class="btn sec full" data-act="tnAdd" style="margin-bottom:12px">+ Add player</button>':'')+
+      '<div class="actions" style="margin:4px 0 12px">'+(t.names.length<MAXP?'<button class="btn sec" data-act="tnAdd">+ Add player</button>':'<span></span>')+
+      '<button class="btn sec" data-act="tnShuf">🎲 Shuffle order</button></div>'+
       '<h3>Format</h3><div class="opts">'+
       '<button class="opt'+(t.format==='rr'?' on':'')+'" data-act="tnFmt" data-v="rr"><b>Round Robin</b><small>Everyone plays everyone</small></button>'+
       '<button class="opt'+(t.format==='ko'?' on':'')+'" data-act="tnFmt" data-v="ko"><b>Knockout</b><small>Lose and you\'re out</small></button></div>'+
-      '<label class="chk"><input type="checkbox" data-act="tnShuffle" '+(t.shuffle?'checked':'')+'> Randomize the draw</label>'+
+      '<label class="chk"><input type="checkbox" data-act="tnShuffle" '+(t.shuffle?'checked':'')+'> Also randomize when created</label>'+
       '<button class="btn full" data-act="tnStart">Create tournament</button></section>';
   }
   var html='';
@@ -315,6 +323,12 @@ var A={
   /* snooker setup */
   snAdd:function(){var n=S.sn.names;if(n.length<MAXP)n.push('Player '+(n.length+1))},
   snRem:function(d){var n=S.sn.names;if(n.length>1)n.splice(+d.i,1)},
+  snUp:function(d){mv(S.sn.names,+d.i,-1)},
+  snDown:function(d){mv(S.sn.names,+d.i,1)},
+  snShuf:function(){shuffle(S.sn.names);toast('Turn order shuffled')},
+  tnUp:function(d){mv(S.tn.names,+d.i,-1)},
+  tnDown:function(d){mv(S.tn.names,+d.i,1)},
+  tnShuf:function(){shuffle(S.tn.names);toast('Order shuffled')},
   snMode:function(d){S.sn.foulMode=d.v},
   snStart:function(){
     var s=S.sn;s.names=cleanNames(s.names);

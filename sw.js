@@ -1,6 +1,6 @@
 // Cue Keeper service worker – cache-first so the app works offline.
 // Bump CACHE when you change any file so users get the update.
-const CACHE = 'cue-keeper-v2';
+const CACHE = 'cue-keeper-v3';
 const ASSETS = [
   './',
   './index.html',
